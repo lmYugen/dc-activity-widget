@@ -44,16 +44,13 @@
     --ring: #21262d;
   }
   *{box-sizing:border-box;}
+  html, body{ background: transparent; }
   body{
     margin:0;
     min-height:100vh;
     display:flex;
     align-items:center;
     justify-content:center;
-    background: var(--bg);
-    background-image:
-      radial-gradient(circle at 15% 10%, rgba(232,163,61,0.06), transparent 40%),
-      radial-gradient(circle at 85% 90%, rgba(201,120,122,0.05), transparent 45%);
     font-family: 'Inter', sans-serif;
     color: var(--fg);
     padding: 24px;
@@ -343,24 +340,29 @@
 
   .theme-switcher{
     display:flex;
-    gap: 9px;
-    justify-content:center;
-    margin-bottom: 14px;
+    justify-content:flex-end;
+    margin-bottom: 10px;
   }
-  .swatch{
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    background: var(--sw);
-    border: 2px solid transparent;
-    padding: 0;
+  .theme-select{
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--bg-alt);
+    color: var(--muted);
+    border: 1px solid var(--ring);
+    border-radius: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .02em;
+    padding: 6px 26px 6px 10px;
     cursor: pointer;
-    transition: transform .15s ease, border-color .15s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237c8b8e' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color .15s ease, color .15s ease;
   }
-  .swatch:hover{ transform: scale(1.12); }
-  .swatch.active{
-    border-color: var(--fg);
-    box-shadow: 0 0 0 2px var(--bg-alt);
-  }
+  .theme-select:hover{ color: var(--fg); border-color: var(--muted); }
+  .theme-select:focus{ outline: none; border-color: var(--accent); }
+  .theme-select option{ background: var(--bg-alt); color: var(--fg); }
 
   [hidden]{ display:none !important; }
 </style>
@@ -369,11 +371,13 @@
 
 <div class="widget">
 
-  <div class="theme-switcher" id="themeSwitcher">
-    <button class="swatch" data-theme="vinyl" style="--sw:#e8a33d" title="Vinyl Amber"></button>
-    <button class="swatch" data-theme="notion" style="--sw:#529cca" title="Notion Dark"></button>
-    <button class="swatch" data-theme="mono" style="--sw:#ffffff" title="Monochrome"></button>
-    <button class="swatch" data-theme="midnight" style="--sw:#58a6ff" title="Midnight"></button>
+  <div class="theme-switcher">
+    <select class="theme-select" id="themeSelect">
+      <option value="vinyl">Vinyl Amber</option>
+      <option value="notion">Notion Dark</option>
+      <option value="mono">Monochrome</option>
+      <option value="midnight">Midnight</option>
+    </select>
   </div>
 
   <div class="setup" id="setup">
@@ -441,11 +445,11 @@
 (function(){
   // ---- Theme switcher ----
   const THEME_KEY = 'nowPlayingWidget:theme';
-  const themeButtons = document.querySelectorAll('#themeSwitcher .swatch');
+  const themeSelect = document.getElementById('themeSelect');
 
   function applyTheme(name){
     document.body.dataset.theme = name;
-    themeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.theme === name));
+    themeSelect.value = name;
     try{ localStorage.setItem(THEME_KEY, name); }catch(e){ /* ignore */ }
   }
 
@@ -453,9 +457,7 @@
   try{ savedTheme = localStorage.getItem(THEME_KEY) || 'vinyl'; }catch(e){ /* ignore */ }
   applyTheme(savedTheme);
 
-  themeButtons.forEach(btn => {
-    btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
-  });
+  themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
 
   const els = {
     setup: document.getElementById('setup'),
