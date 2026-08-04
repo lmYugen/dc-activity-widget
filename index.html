@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Now Playing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #10171a;
+    --bg-alt: #1a2427;
+    --fg: #f1e9d8;
+    --muted: #7c8b8e;
+    --accent: #e8a33d;
+    --accent-2: #c9787a;
+    --ring: #2a3538;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(232,163,61,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(201,120,122,0.05), transparent 45%);
+    font-family: 'Inter', sans-serif;
+    color: var(--fg);
+    padding: 24px;
+  }
+
+  .widget{
+    width: 100%;
+    max-width: 420px;
+  }
+
+  /* ---------- Setup screen ---------- */
+  .setup{
+    background: var(--bg-alt);
+    border: 1px solid var(--ring);
+    border-radius: 14px;
+    padding: 28px 24px;
+  }
+  .setup .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .setup h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 22px;
+    margin: 0 0 8px;
+    font-weight: 700;
+  }
+  .setup p{
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+    margin: 0 0 18px;
+  }
+  .setup p a{ color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(232,163,61,0.4); }
+  .field-row{
+    display:flex;
+    gap:8px;
+  }
+  input[type=text]{
+    flex:1;
+    background: var(--bg);
+    border: 1px solid var(--ring);
+    border-radius: 8px;
+    padding: 11px 12px;
+    color: var(--fg);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline:none;
+  }
+  input[type=text]:focus{ border-color: var(--accent); }
+  button{
+    background: var(--accent);
+    color: #1a1206;
+    border:none;
+    border-radius: 8px;
+    padding: 0 18px;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size: 13px;
+    cursor:pointer;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  button:hover{ filter: brightness(1.08); }
+  button:active{ transform: scale(.97); }
+  .status-line{
+    margin-top: 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    min-height: 16px;
+  }
+  .status-line.err{ color: var(--accent-2); }
+
+  /* ---------- Card ---------- */
+  .card{
+    background: var(--bg-alt);
+    border: 1px solid var(--ring);
+    border-radius: 16px;
+    padding: 26px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute; inset:0;
+    background: linear-gradient(180deg, rgba(232,163,61,0.05), transparent 30%);
+    pointer-events:none;
+  }
+  .top-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 22px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color: var(--muted);
+    display:flex;
+    align-items:center;
+    gap:7px;
+  }
+  .dot{
+    width:6px;height:6px;border-radius:50%;
+    background: var(--muted);
+  }
+  .dot.live{ background: #ffffff; box-shadow: 0 0 6px #ffffff, 0 0 14px rgba(255,255,255,0.55); }
+  #eyebrowText.live{ color: #ffffff; text-shadow: 0 0 8px rgba(255,255,255,0.85), 0 0 18px rgba(255,255,255,0.35); }
+  .change-user{
+    background:none;
+    border:none;
+    color: var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor:pointer;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .change-user:hover{ color: var(--fg); }
+
+  .platter-row{
+    display:flex;
+    gap: 22px;
+    align-items:center;
+  }
+
+  .platter{
+    position:relative;
+    width: 128px;
+    height: 128px;
+    flex: none;
+  }
+  .disc{
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    background: #0b0d0d;
+    position: relative;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.04),
+      inset 0 0 0 6px #0b0d0d,
+      inset 0 0 0 7px #2a2a2a,
+      inset 0 0 0 34px #0b0d0d,
+      inset 0 0 0 35px #262626,
+      0 8px 22px rgba(0,0,0,0.45);
+    animation: spin 3.6s linear infinite;
+    animation-play-state: paused;
+    overflow: hidden;
+  }
+  .disc.spinning{ animation-play-state: running; }
+  .disc img{
+    position:absolute;
+    top:50%; left:50%;
+    width: 62px; height: 62px;
+    transform: translate(-50%,-50%);
+    border-radius:50%;
+    object-fit:cover;
+    box-shadow: 0 0 0 2px #0b0d0d;
+  }
+  .art-fallback{
+    position:absolute;
+    top:50%; left:50%;
+    width: 62px; height: 62px;
+    transform: translate(-50%,-50%);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 22px;
+    color:#e8e8e6;
+    background: linear-gradient(135deg, #2f2f2f, #1a1a1a);
+    box-shadow: 0 0 0 2px #0b0d0d, inset 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .disc .hole{
+    position:absolute;
+    top:50%; left:50%;
+    width:8px; height:8px;
+    background: var(--bg-alt);
+    border-radius:50%;
+    transform: translate(-50%,-50%);
+    z-index:2;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .tonearm{
+    position:absolute;
+    top: -14px;
+    right: -6px;
+    width: 58px;
+    height: 58px;
+    transform-origin: 90% 10%;
+    transform: rotate(-22deg);
+    transition: transform .5s cubic-bezier(.4,0,.2,1);
+    pointer-events:none;
+  }
+  .tonearm.down{ transform: rotate(6deg); }
+  .tonearm svg{ width:100%; height:100%; }
+
+  .info{ min-width:0; flex:1; }
+  .track{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: 18px;
+    line-height:1.25;
+    margin-bottom: 4px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .track.editable{
+    cursor: text;
+    outline: none;
+    white-space: normal;
+    border-bottom: 1px dashed var(--ring);
+    padding-bottom: 2px;
+    transition: border-color .15s ease;
+  }
+  .track.editable:hover{ border-color: var(--muted); }
+  .track.editable:focus{ border-color: var(--accent); }
+  .track.editable.placeholder{ color: var(--muted); font-weight: 500; }
+  .artist{
+    font-size: 13px;
+    color: var(--muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    margin-bottom: 3px;
+  }
+  .album{
+    font-size: 11.5px;
+    color: var(--ring);
+    color: #566266;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .counter{
+    margin-top: 16px;
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .counter.indefinite .tape-bar,
+  .counter.indefinite #duration{ display:none; }
+    flex:1;
+    height: 4px;
+    background: var(--ring);
+    border-radius: 3px;
+    overflow:hidden;
+    position:relative;
+  }
+  .tape-fill{
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    border-radius: 3px;
+    transition: width .3s linear;
+  }
+
+  /* ---------- Empty state ---------- */
+  .empty{
+    background: var(--bg-alt);
+    border: 1px dashed var(--ring);
+    border-radius: 14px;
+    padding: 30px 24px;
+    text-align:center;
+  }
+  .empty .eyebrow{ justify-content:center; margin-bottom:10px; }
+  .empty p{
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 16px;
+  }
+
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="widget">
+
+  <div class="setup" id="setup">
+    <div class="eyebrow">Now Playing · setup</div>
+    <h1>Connect your Discord</h1>
+    <p>
+      Paste your Discord user ID below. This reads your live Discord activity — Spotify,
+      games, and anything else you share — through
+      <a href="https://discord.gg/lanyard" target="_blank" rel="noopener">Lanyard</a>,
+      a public presence-tracking service — you need to be a member of Lanyard's Discord
+      server for it to see you, and activity sharing must be on in
+      Discord (Settings → Activity Privacy → Share your detected activities / Display
+      current activity as a status message, and Settings → Connections → Spotify →
+      Display on profile for songs).
+    </p>
+    <div class="field-row">
+      <input type="text" id="idInput" placeholder="e.g. 268478587651358721" inputmode="numeric">
+      <button id="connectBtn">Connect</button>
+    </div>
+    <div class="status-line" id="statusLine"></div>
+  </div>
+
+  <div class="card" id="card" hidden>
+    <div class="top-row">
+      <div class="eyebrow"><span class="dot" id="liveDot"></span><span id="eyebrowText">Idle</span></div>
+      <button class="change-user" id="changeUserBtn">change user</button>
+    </div>
+    <div class="platter-row">
+      <div class="platter">
+        <div class="disc" id="disc">
+          <div class="hole"></div>
+          <img id="art" src="" alt="">
+          <div class="art-fallback" id="artFallback" hidden></div>
+        </div>
+        <div class="tonearm" id="tonearm">
+          <svg viewBox="0 0 58 58" fill="none">
+            <circle cx="48" cy="10" r="6" fill="#2a2a2a" stroke="#444" stroke-width="1"/>
+            <line x1="48" y1="10" x2="10" y2="46" stroke="#3a3a3a" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="10" cy="46" r="3.2" fill="#ffffff"/>
+          </svg>
+        </div>
+      </div>
+      <div class="info">
+        <div class="track" id="track">—</div>
+        <div class="artist" id="artist">—</div>
+        <div class="album" id="album"></div>
+        <div class="counter" id="counter">
+          <span id="elapsed">0:00</span>
+          <div class="tape-bar"><div class="tape-fill" id="fill"></div></div>
+          <span id="duration">0:00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty" id="empty" hidden>
+    <div class="eyebrow"><span class="dot" id="emptyDot"></span><span id="emptyEyebrowText">Status</span></div>
+    <p id="emptyText">Not doing anything right now.</p>
+    <button class="change-user" id="changeUserBtn2">change user</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const els = {
+    setup: document.getElementById('setup'),
+    card: document.getElementById('card'),
+    empty: document.getElementById('empty'),
+    idInput: document.getElementById('idInput'),
+    connectBtn: document.getElementById('connectBtn'),
+    statusLine: document.getElementById('statusLine'),
+    changeUserBtn: document.getElementById('changeUserBtn'),
+    changeUserBtn2: document.getElementById('changeUserBtn2'),
+    disc: document.getElementById('disc'),
+    art: document.getElementById('art'),
+    artFallback: document.getElementById('artFallback'),
+    tonearm: document.getElementById('tonearm'),
+    track: document.getElementById('track'),
+    artist: document.getElementById('artist'),
+    album: document.getElementById('album'),
+    elapsed: document.getElementById('elapsed'),
+    duration: document.getElementById('duration'),
+    fill: document.getElementById('fill'),
+    liveDot: document.getElementById('liveDot'),
+    eyebrowText: document.getElementById('eyebrowText'),
+    counter: document.getElementById('counter'),
+    emptyDot: document.getElementById('emptyDot'),
+    emptyEyebrowText: document.getElementById('emptyEyebrowText'),
+    emptyText: document.getElementById('emptyText'),
+  };
+
+  const STORAGE_KEY = 'nowPlayingWidget:discordId';
+
+  function saveId(id){
+    try{ localStorage.setItem(STORAGE_KEY, id); }catch(e){ /* storage unavailable, ignore */ }
+  }
+  function loadId(){
+    try{ return localStorage.getItem(STORAGE_KEY); }catch(e){ return null; }
+  }
+  function clearId(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){ /* ignore */ }
+  }
+
+  const CAPTION_KEY = 'nowPlayingWidget:caption';
+  const CAPTION_PLACEHOLDER = 'Click to set a status…';
+
+  function saveCaption(text){
+    try{ localStorage.setItem(CAPTION_KEY, text); }catch(e){ /* ignore */ }
+  }
+  function loadCaption(){
+    try{ return localStorage.getItem(CAPTION_KEY) || ''; }catch(e){ return ''; }
+  }
+
+  let ws = null;
+  let heartbeatTimer = null;
+  let tickTimer = null;
+  let currentUserId = null;
+  let reconnectAttempt = 0;
+  let currentTiming = null; // {start, end|null} for local ticking
+
+  const TYPE_VERB = { 0: 'Now Playing', 1: 'Now Streaming', 2: 'Now Listening', 3: 'Now Watching', 5: 'Now Competing' };
+  const STATUS_LABEL = { online: 'Online', idle: 'Idle', dnd: 'Do Not Disturb', offline: 'Offline' };
+  const STATUS_COLOR = { online: '#3ba55d', idle: '#f0b232', dnd: '#ed4245', offline: '#80848e' };
+
+  function fmt(ms){
+    const totalSec = Math.max(0, Math.floor(ms/1000));
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec % 60;
+    if(h > 0) return h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    return m + ':' + String(s).padStart(2,'0');
+  }
+
+  function activityImageUrl(act){
+    const li = act.assets && act.assets.large_image;
+    if(!li) return null;
+    if(li.startsWith('mp:')) return 'https://media.discordapp.net/' + li.slice(3);
+    if(li.startsWith('spotify:')) return 'https://i.scdn.co/image/' + li.slice(8);
+    if(act.application_id) return `https://cdn.discordapp.com/app-assets/${act.application_id}/${li}.png`;
+    return null;
+  }
+
+  function pickActivity(activities){
+    if(!activities || !activities.length) return null;
+    return activities.find(a => a.type !== 4) || activities.find(a => a.type === 4) || null;
+  }
+
+  function showSetup(msg, isErr){
+    els.setup.hidden = false;
+    els.card.hidden = true;
+    els.empty.hidden = true;
+    els.statusLine.textContent = msg || '';
+    els.statusLine.className = 'status-line' + (isErr ? ' err' : '');
+  }
+
+  function showEmpty(){
+    els.setup.hidden = true;
+    els.card.hidden = true;
+    els.empty.hidden = false;
+    stopTicking();
+  }
+
+  function showCard(){
+    els.setup.hidden = true;
+    els.card.hidden = false;
+    els.empty.hidden = true;
+  }
+
+  function stopTicking(){
+    if(tickTimer){ clearInterval(tickTimer); tickTimer = null; }
+    currentTiming = null;
+  }
+
+  function setLive(verbText){
+    els.eyebrowText.textContent = verbText;
+    els.eyebrowText.classList.add('live');
+    els.liveDot.classList.add('live');
+    els.liveDot.style.background = '';
+  }
+
+  function clearLive(){
+    els.eyebrowText.classList.remove('live');
+    els.liveDot.classList.remove('live');
+    els.liveDot.style.background = '';
+  }
+
+  function setArt(url, monogramSource){
+    if(url){
+      els.art.hidden = false;
+      els.art.src = url;
+      els.artFallback.hidden = true;
+    } else {
+      els.art.hidden = true;
+      els.artFallback.hidden = false;
+      els.artFallback.textContent = (monogramSource || '?').trim().charAt(0).toUpperCase();
+    }
+  }
+
+  function setCaptionEditable(on){
+    if(on){
+      els.track.contentEditable = 'true';
+      els.track.classList.add('editable');
+      if(document.activeElement !== els.track){
+        const saved = loadCaption();
+        els.track.textContent = saved || CAPTION_PLACEHOLDER;
+        els.track.classList.toggle('placeholder', !saved);
+      }
+    } else {
+      els.track.contentEditable = 'false';
+      els.track.classList.remove('editable', 'placeholder');
+    }
+  }
+
+  function updateFromPresence(data){
+    if(!data){ showStatusOnly('offline'); return; }
+
+    // 1. Spotify takes priority — it gets the spinning-vinyl treatment
+    if(data.listening_to_spotify && data.spotify){
+      const sp = data.spotify;
+      showCard();
+      setLive('Now Playing');
+      setCaptionEditable(false);
+      els.disc.classList.add('spinning');
+      els.tonearm.classList.add('down');
+      setArt(sp.album_art_url, sp.song);
+      els.track.textContent = sp.song || 'Unknown track';
+      els.artist.textContent = Array.isArray(sp.artist) ? sp.artist.join(', ') : (sp.artist || 'Unknown artist');
+      els.album.textContent = sp.album || '';
+      els.counter.classList.remove('indefinite');
+
+      currentTiming = { start: sp.timestamps.start, end: sp.timestamps.end };
+      tickProgress();
+      if(!tickTimer) tickTimer = setInterval(tickProgress, 1000);
+      return;
+    }
+
+    // 2. Any other activity — game, app, or stream (not custom status)
+    const act = pickActivity(data.activities);
+    if(act && act.type !== 4){
+      showCard();
+      setLive(TYPE_VERB[act.type] || 'Now Active');
+      setCaptionEditable(false);
+      els.disc.classList.remove('spinning');
+      els.tonearm.classList.remove('down');
+      setArt(activityImageUrl(act), act.name);
+
+      els.track.textContent = act.name || 'Unknown activity';
+      els.artist.textContent = act.details || '';
+      els.album.textContent = act.state || '';
+
+      if(act.timestamps && act.timestamps.start){
+        currentTiming = { start: act.timestamps.start, end: act.timestamps.end || null };
+        els.counter.classList.toggle('indefinite', !act.timestamps.end);
+        tickProgress();
+        if(!tickTimer) tickTimer = setInterval(tickProgress, 1000);
+      } else {
+        stopTicking();
+        els.elapsed.textContent = '';
+        els.duration.textContent = '';
+        els.fill.style.width = '0%';
+      }
+      return;
+    }
+
+    if(act && act.type === 4){
+      // Discord custom status is set, but we show YOUR editable caption here instead
+      showCard();
+      clearLive();
+      els.eyebrowText.textContent = 'Status';
+      els.liveDot.style.background = STATUS_COLOR[data.discord_status] || STATUS_COLOR.offline;
+      els.disc.classList.remove('spinning');
+      els.tonearm.classList.remove('down');
+      setArt(null, '✎');
+      setCaptionEditable(true);
+      els.artist.textContent = '';
+      els.album.textContent = '';
+      stopTicking();
+      els.elapsed.textContent = '';
+      els.duration.textContent = '';
+      els.fill.style.width = '0%';
+      return;
+    }
+
+    // 3. Nothing shared at all — fall back to plain online/idle/dnd/offline
+    showStatusOnly(data.discord_status);
+  }
+
+  function showStatusOnly(status){
+    showEmpty();
+    const label = STATUS_LABEL[status] || 'Offline';
+    els.emptyDot.style.background = STATUS_COLOR[status] || STATUS_COLOR.offline;
+    els.emptyEyebrowText.textContent = label;
+    els.emptyText.textContent = status === 'offline'
+      ? "They're offline right now."
+      : `${label} — nothing shared right now.`;
+  }
+
+  function tickProgress(){
+    if(!currentTiming) return;
+    const now = Date.now();
+    const elapsed = now - currentTiming.start;
+    els.elapsed.textContent = fmt(elapsed) + (currentTiming.end ? '' : ' elapsed');
+    if(currentTiming.end){
+      const total = currentTiming.end - currentTiming.start;
+      const pct = Math.min(100, Math.max(0, (elapsed/total)*100));
+      els.fill.style.width = pct + '%';
+      els.duration.textContent = fmt(total);
+    }
+  }
+
+  function connect(userId){
+    currentUserId = userId;
+    reconnectAttempt = 0;
+    saveId(userId);
+    showSetup('Connecting…', false);
+    openSocket();
+  }
+
+  function openSocket(){
+    if(ws){ try{ ws.close(); }catch(e){} }
+    ws = new WebSocket('wss://api.lanyard.rest/socket');
+
+    ws.onopen = () => {
+      // wait for Hello (op 1) before subscribing
+    };
+
+    ws.onmessage = (evt) => {
+      let msg;
+      try{ msg = JSON.parse(evt.data); }catch(e){ return; }
+
+      if(msg.op === 1){ // Hello
+        const interval = msg.d.heartbeat_interval;
+        ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: currentUserId } }));
+        if(heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if(ws && ws.readyState === WebSocket.OPEN){
+            ws.send(JSON.stringify({ op: 3 }));
+          }
+        }, interval);
+      }
+
+      if(msg.op === 0){
+        if(msg.t === 'INIT_STATE'){
+          reconnectAttempt = 0;
+          if(!msg.d || (msg.d.discord_user === undefined && msg.d.spotify === undefined && msg.d.listening_to_spotify === undefined)){
+            showSetup("Could not find that user — check the ID, and make sure they've joined the Lanyard Discord server.", true);
+            return;
+          }
+          updateFromPresence(msg.d);
+        }
+        if(msg.t === 'PRESENCE_UPDATE'){
+          updateFromPresence(msg.d);
+        }
+      }
+    };
+
+    ws.onclose = () => {
+      if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      if(!currentUserId) return;
+      reconnectAttempt++;
+      const delay = Math.min(15000, 1000 * reconnectAttempt);
+      setTimeout(() => { if(currentUserId) openSocket(); }, delay);
+    };
+
+    ws.onerror = () => {
+      // onclose will fire next and handle reconnect
+    };
+  }
+
+  els.connectBtn.addEventListener('click', () => {
+    const id = els.idInput.value.trim();
+    if(!/^\d{15,22}$/.test(id)){
+      showSetup("That doesn't look like a valid Discord user ID.", true);
+      return;
+    }
+    connect(id);
+  });
+
+  els.idInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') els.connectBtn.click();
+  });
+
+  els.track.addEventListener('focus', () => {
+    if(els.track.contentEditable === 'true' && els.track.classList.contains('placeholder')){
+      els.track.textContent = '';
+      els.track.classList.remove('placeholder');
+    }
+  });
+
+  els.track.addEventListener('blur', () => {
+    if(els.track.contentEditable !== 'true') return;
+    const text = els.track.textContent.trim();
+    saveCaption(text);
+    if(!text){
+      els.track.textContent = CAPTION_PLACEHOLDER;
+      els.track.classList.add('placeholder');
+    }
+  });
+
+  els.track.addEventListener('keydown', (e) => {
+    if(els.track.contentEditable === 'true' && e.key === 'Enter'){
+      e.preventDefault();
+      els.track.blur();
+    }
+  });
+
+  function disconnect(){
+    currentUserId = null;
+    if(ws){ try{ ws.close(); }catch(e){} ws = null; }
+    if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    stopTicking();
+    clearId();
+    els.idInput.value = '';
+    showSetup('', false);
+  }
+
+  els.changeUserBtn.addEventListener('click', disconnect);
+  els.changeUserBtn2.addEventListener('click', disconnect);
+
+  // Auto-connect if we already know this visitor's Discord ID
+  const savedId = loadId();
+  if(savedId && /^\d{15,22}$/.test(savedId)){
+    els.idInput.value = savedId;
+    connect(savedId);
+  }
+
+})();
+</script>
+
+</body>
+</html>
