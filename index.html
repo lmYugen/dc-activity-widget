@@ -16,6 +16,33 @@
     --accent-2: #c9787a;
     --ring: #2a3538;
   }
+  body[data-theme="notion"]{
+    --bg: #191919;
+    --bg-alt: #232323;
+    --fg: #e9e9e7;
+    --muted: #9b9b9b;
+    --accent: #529cca;
+    --accent-2: #7c9cbf;
+    --ring: #373737;
+  }
+  body[data-theme="mono"]{
+    --bg: #121212;
+    --bg-alt: #1e1e1e;
+    --fg: #f2f2f2;
+    --muted: #8a8a8a;
+    --accent: #ffffff;
+    --accent-2: #bdbdbd;
+    --ring: #2c2c2c;
+  }
+  body[data-theme="midnight"]{
+    --bg: #0d1117;
+    --bg-alt: #161b22;
+    --fg: #e6edf3;
+    --muted: #7d8590;
+    --accent: #58a6ff;
+    --accent-2: #79c0ff;
+    --ring: #21262d;
+  }
   *{box-sizing:border-box;}
   body{
     margin:0;
@@ -314,12 +341,40 @@
     margin: 0 0 16px;
   }
 
+  .theme-switcher{
+    display:flex;
+    gap: 9px;
+    justify-content:center;
+    margin-bottom: 14px;
+  }
+  .swatch{
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--sw);
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .swatch:hover{ transform: scale(1.12); }
+  .swatch.active{
+    border-color: var(--fg);
+    box-shadow: 0 0 0 2px var(--bg-alt);
+  }
+
   [hidden]{ display:none !important; }
 </style>
 </head>
 <body>
 
 <div class="widget">
+
+  <div class="theme-switcher" id="themeSwitcher">
+    <button class="swatch" data-theme="vinyl" style="--sw:#e8a33d" title="Vinyl Amber"></button>
+    <button class="swatch" data-theme="notion" style="--sw:#529cca" title="Notion Dark"></button>
+    <button class="swatch" data-theme="mono" style="--sw:#ffffff" title="Monochrome"></button>
+    <button class="swatch" data-theme="midnight" style="--sw:#58a6ff" title="Midnight"></button>
+  </div>
 
   <div class="setup" id="setup">
     <div class="eyebrow">Now Playing · setup</div>
@@ -384,6 +439,24 @@
 
 <script>
 (function(){
+  // ---- Theme switcher ----
+  const THEME_KEY = 'nowPlayingWidget:theme';
+  const themeButtons = document.querySelectorAll('#themeSwitcher .swatch');
+
+  function applyTheme(name){
+    document.body.dataset.theme = name;
+    themeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.theme === name));
+    try{ localStorage.setItem(THEME_KEY, name); }catch(e){ /* ignore */ }
+  }
+
+  let savedTheme = 'vinyl';
+  try{ savedTheme = localStorage.getItem(THEME_KEY) || 'vinyl'; }catch(e){ /* ignore */ }
+  applyTheme(savedTheme);
+
+  themeButtons.forEach(btn => {
+    btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+  });
+
   const els = {
     setup: document.getElementById('setup'),
     card: document.getElementById('card'),
