@@ -44,7 +44,7 @@
     --ring: #21262d;
   }
   *{box-sizing:border-box;}
-  html, body{ background: transparent; }
+  html, body{ background: var(--bg); }
   body{
     margin:0;
     min-height:100vh;
@@ -53,7 +53,7 @@
     justify-content:center;
     font-family: 'Inter', sans-serif;
     color: var(--fg);
-    padding: 24px;
+    padding: 10px;
   }
 
   .widget{
@@ -149,6 +149,11 @@
     justify-content:space-between;
     margin-bottom: 22px;
   }
+  .top-controls{
+    display:flex;
+    align-items:center;
+    gap: 12px;
+  }
   .eyebrow{
     font-family:'JetBrains Mono', monospace;
     font-size:11px;
@@ -189,6 +194,56 @@
     width: 128px;
     height: 128px;
     flex: none;
+  }
+  .icon-upload-btn{
+    position:absolute;
+    bottom: -2px;
+    left: -2px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--bg-alt);
+    border: 1px solid var(--ring);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    z-index: 3;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, color .15s ease, border-color .15s ease;
+  }
+  .icon-upload-btn:hover{ color: var(--fg); border-color: var(--accent); }
+  .spin-toggle-btn{
+    position:absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--bg-alt);
+    border: 1px solid var(--ring);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    z-index: 3;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, color .15s ease, border-color .15s ease;
+  }
+  .spin-toggle-btn:hover{ color: var(--fg); border-color: var(--muted); }
+  .spin-toggle-btn.on{ color: var(--accent); border-color: var(--accent); }
+  .platter:hover .icon-upload-btn,
+  .platter:hover .spin-toggle-btn,
+  .platter:focus-within .icon-upload-btn,
+  .platter:focus-within .spin-toggle-btn{
+    opacity: 1;
+    pointer-events: auto;
   }
   .disc{
     width: 128px;
@@ -323,6 +378,64 @@
     transition: width .3s linear;
   }
 
+  .nav-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ring);
+  }
+  .nav-btn{
+    background: var(--bg);
+    border: 1px solid var(--ring);
+    color: var(--muted);
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height:1;
+    cursor:pointer;
+    padding:0;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .nav-btn:hover{ color: var(--fg); border-color: var(--accent); }
+  .nav-tabs{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+  }
+  .nav-tab{
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--ring);
+    background: var(--bg);
+    padding: 0;
+    cursor: grab;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    transition: border-color .15s ease, opacity .15s ease;
+  }
+  .nav-tab:active{ cursor: grabbing; }
+  .nav-tab.dragging{ opacity: .35; }
+  .nav-tab.drag-over{ border-color: var(--accent); }
+  .nav-tab:hover{ border-color: var(--muted); }
+  .nav-tab.active{ border-color: var(--accent); }
+  .nav-tab img{
+    width:100%; height:100%;
+    object-fit:cover;
+    border-radius:50%;
+  }
+  .nav-tab.spinning-mini img,
+  .nav-tab.spinning-mini{
+    animation: spin 3.6s linear infinite;
+  }
+
   /* ---------- Empty state ---------- */
   .empty{
     background: var(--bg-alt);
@@ -338,11 +451,6 @@
     margin: 0 0 16px;
   }
 
-  .theme-switcher{
-    display:flex;
-    justify-content:flex-end;
-    margin-bottom: 10px;
-  }
   .theme-select{
     appearance: none;
     -webkit-appearance: none;
@@ -364,6 +472,32 @@
   .theme-select:focus{ outline: none; border-color: var(--accent); }
   .theme-select option{ background: var(--bg-alt); color: var(--fg); }
 
+  .tab-context-menu{
+    position: fixed;
+    z-index: 50;
+    background: var(--bg-alt);
+    border: 1px solid var(--ring);
+    border-radius: 8px;
+    padding: 4px;
+    display:flex;
+    flex-direction:column;
+    min-width: 150px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .tab-context-menu button{
+    background:none;
+    border:none;
+    color: var(--fg);
+    font-family:'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align:left;
+    padding: 8px 10px;
+    border-radius: 5px;
+    cursor:pointer;
+  }
+  .tab-context-menu button:hover{ background: var(--bg); }
+
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -371,17 +505,18 @@
 
 <div class="widget">
 
-  <div class="theme-switcher">
-    <select class="theme-select" id="themeSelect">
-      <option value="vinyl">Vinyl Amber</option>
-      <option value="notion">Notion Dark</option>
-      <option value="mono">Monochrome</option>
-      <option value="midnight">Midnight</option>
-    </select>
-  </div>
+  <select class="theme-select" id="themeSelect">
+    <option value="vinyl">Vinyl Amber</option>
+    <option value="notion">Notion Dark</option>
+    <option value="mono">Monochrome</option>
+    <option value="midnight">Midnight</option>
+  </select>
 
   <div class="setup" id="setup">
-    <div class="eyebrow">Now Playing · setup</div>
+    <div class="top-row">
+      <div class="eyebrow">Now Playing · setup</div>
+      <span id="setupSelectSlot"></span>
+    </div>
     <h1>Connect your Discord</h1>
     <p>
       Paste your Discord user ID below. This reads your live Discord activity — Spotify,
@@ -403,7 +538,10 @@
   <div class="card" id="card" hidden>
     <div class="top-row">
       <div class="eyebrow"><span class="dot" id="liveDot"></span><span id="eyebrowText">Idle</span></div>
-      <button class="change-user" id="changeUserBtn">change user</button>
+      <div class="top-controls">
+        <span id="cardSelectSlot"></span>
+        <button class="change-user" id="changeUserBtn">change user</button>
+      </div>
     </div>
     <div class="platter-row">
       <div class="platter">
@@ -419,6 +557,10 @@
             <circle cx="10" cy="46" r="3.2" fill="#ffffff"/>
           </svg>
         </div>
+        <button class="icon-upload-btn" id="iconUploadBtn" title="Upload a custom icon">⤒</button>
+        <input type="file" id="iconFileInput" accept="image/*" hidden>
+        <input type="file" id="tabIconFileInput" accept="image/*" hidden>
+        <button class="spin-toggle-btn" id="spinToggleBtn" title="Toggle spin">⟳</button>
       </div>
       <div class="info">
         <div class="track" id="track">—</div>
@@ -431,12 +573,25 @@
         </div>
       </div>
     </div>
+    <div class="nav-row" id="navRow" hidden>
+      <button class="nav-btn" id="prevBtn" title="Previous activity">‹</button>
+      <div class="nav-tabs" id="navTabs"></div>
+      <button class="nav-btn" id="nextBtn" title="Next activity">›</button>
+    </div>
   </div>
 
   <div class="empty" id="empty" hidden>
-    <div class="eyebrow"><span class="dot" id="emptyDot"></span><span id="emptyEyebrowText">Status</span></div>
+    <div class="top-row">
+      <div class="eyebrow"><span class="dot" id="emptyDot"></span><span id="emptyEyebrowText">Status</span></div>
+      <span id="emptySelectSlot"></span>
+    </div>
     <p id="emptyText">Not doing anything right now.</p>
     <button class="change-user" id="changeUserBtn2">change user</button>
+  </div>
+
+  <div class="tab-context-menu" id="tabContextMenu" hidden>
+    <button id="ctxUpload">Upload photo</button>
+    <button id="ctxSpinToggle">Toggle spin</button>
   </div>
 
 </div>
@@ -458,6 +613,7 @@
   applyTheme(savedTheme);
 
   themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
+  document.getElementById('setupSelectSlot').appendChild(themeSelect);
 
   const els = {
     setup: document.getElementById('setup'),
@@ -484,6 +640,17 @@
     emptyDot: document.getElementById('emptyDot'),
     emptyEyebrowText: document.getElementById('emptyEyebrowText'),
     emptyText: document.getElementById('emptyText'),
+    navRow: document.getElementById('navRow'),
+    navTabs: document.getElementById('navTabs'),
+    prevBtn: document.getElementById('prevBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    iconUploadBtn: document.getElementById('iconUploadBtn'),
+    iconFileInput: document.getElementById('iconFileInput'),
+    tabIconFileInput: document.getElementById('tabIconFileInput'),
+    spinToggleBtn: document.getElementById('spinToggleBtn'),
+    tabContextMenu: document.getElementById('tabContextMenu'),
+    ctxUpload: document.getElementById('ctxUpload'),
+    ctxSpinToggle: document.getElementById('ctxSpinToggle'),
   };
 
   const STORAGE_KEY = 'nowPlayingWidget:discordId';
@@ -508,12 +675,88 @@
     try{ return localStorage.getItem(CAPTION_KEY) || ''; }catch(e){ return ''; }
   }
 
+  function iconKey(key){
+    return 'nowPlayingWidget:icon:' + (key || '').trim().toLowerCase(); // legacy scheme, read-only fallback
+  }
+  function mainIconKey(key){ return 'nowPlayingWidget:icon:main:' + (key || '').trim().toLowerCase(); }
+  function tabIconKey(key){ return 'nowPlayingWidget:icon:tab:' + (key || '').trim().toLowerCase(); }
+
+  function saveMainIcon(key, dataUrl){
+    try{ localStorage.setItem(mainIconKey(key), dataUrl); }catch(e){ /* likely storage quota — ignore */ }
+  }
+  function loadMainIcon(key, legacyNameFallback){
+    try{
+      return localStorage.getItem(mainIconKey(key))
+        || localStorage.getItem(iconKey(key))
+        || (legacyNameFallback ? localStorage.getItem(iconKey(legacyNameFallback)) : null);
+    }catch(e){ return null; }
+  }
+  function saveTabIcon(key, dataUrl){
+    try{ localStorage.setItem(tabIconKey(key), dataUrl); }catch(e){ /* ignore */ }
+  }
+  function loadTabIcon(key){
+    try{ return localStorage.getItem(tabIconKey(key)); }catch(e){ return null; }
+  }
+  function resizeImageToDataUrl(file, size, cb){
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.max(size / img.width, size / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        cb(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function spinPrefKey(key){ return 'nowPlayingWidget:spin:' + key; }
+  function saveSpinPref(key, on){
+    try{ localStorage.setItem(spinPrefKey(key), on ? '1' : '0'); }catch(e){ /* ignore */ }
+  }
+  function loadSpinPref(key){
+    try{
+      const v = localStorage.getItem(spinPrefKey(key));
+      return v === null ? null : v === '1';
+    }catch(e){ return null; }
+  }
+  function defaultSpin(item){
+    if(item.kind === 'spotify') return true;
+    if(item.kind === 'activity') return item.payload.type === 0 || item.payload.type === 2;
+    return false;
+  }
+  function isSpinning(item){
+    const pref = loadSpinPref(item.key);
+    return pref === null ? defaultSpin(item) : pref;
+  }
+
+  const TAB_ORDER_KEY = 'nowPlayingWidget:tabOrder';
+  function loadTabOrder(){
+    try{ return JSON.parse(localStorage.getItem(TAB_ORDER_KEY) || '[]'); }catch(e){ return []; }
+  }
+  function saveTabOrder(orderArr){
+    try{ localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(orderArr)); }catch(e){ /* ignore */ }
+  }
+
   let ws = null;
   let heartbeatTimer = null;
   let tickTimer = null;
   let currentUserId = null;
   let reconnectAttempt = 0;
   let currentTiming = null; // {start, end|null} for local ticking
+  let currentItems = [];    // all active items from the latest presence update
+  let activeIndex = 0;
+  let selectedKey = null;   // remembers which item the user manually picked, across updates
+  let lastKnownDiscordStatus = 'offline';
+  let currentUploadKey = null; // which item's key the upload/spin buttons currently act on
+  let currentTabUploadKey = null; // which item's key the right-click tab upload currently targets
+  let contextMenuItem = null;     // the item the open context menu refers to
+  let contextMenuTabIndex = null; // that item's current index, for re-rendering after a spin toggle
 
   const TYPE_VERB = { 0: 'Now Playing', 1: 'Now Streaming', 2: 'Now Listening', 3: 'Now Watching', 5: 'Now Competing' };
   const STATUS_LABEL = { online: 'Online', idle: 'Idle', dnd: 'Do Not Disturb', offline: 'Offline' };
@@ -537,12 +780,33 @@
     return null;
   }
 
-  function pickActivity(activities){
-    if(!activities || !activities.length) return null;
-    return activities.find(a => a.type !== 4) || activities.find(a => a.type === 4) || null;
+  function buildItems(data){
+    const items = [];
+    if(data.listening_to_spotify && data.spotify){
+      items.push({ key: 'spotify', kind: 'spotify', payload: data.spotify });
+    }
+    (data.activities || []).forEach(act => {
+      if(act.type !== 4){
+        items.push({ key: 'act:' + (act.application_id || '') + ':' + act.name, kind: 'activity', payload: act });
+      }
+    });
+    const custom = (data.activities || []).find(a => a.type === 4);
+    if(custom){
+      items.push({ key: 'status', kind: 'caption', payload: custom });
+    }
+
+    const order = loadTabOrder();
+    if(order.length){
+      items.sort((a, b) => {
+        const ia = order.indexOf(a.key); const ib = order.indexOf(b.key);
+        return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
+      });
+    }
+    return items;
   }
 
   function showSetup(msg, isErr){
+    document.getElementById('setupSelectSlot').appendChild(themeSelect);
     els.setup.hidden = false;
     els.card.hidden = true;
     els.empty.hidden = true;
@@ -551,6 +815,7 @@
   }
 
   function showEmpty(){
+    document.getElementById('emptySelectSlot').appendChild(themeSelect);
     els.setup.hidden = true;
     els.card.hidden = true;
     els.empty.hidden = false;
@@ -558,6 +823,7 @@
   }
 
   function showCard(){
+    document.getElementById('cardSelectSlot').appendChild(themeSelect);
     els.setup.hidden = true;
     els.card.hidden = false;
     els.empty.hidden = true;
@@ -581,10 +847,14 @@
     els.liveDot.style.background = '';
   }
 
-  function setArt(url, monogramSource){
-    if(url){
+  function setArt(url, monogramSource, itemKey, legacyNameFallback){
+    currentUploadKey = itemKey;
+    const custom = loadMainIcon(itemKey, legacyNameFallback);
+    const finalUrl = custom || url;
+
+    if(finalUrl){
       els.art.hidden = false;
-      els.art.src = url;
+      els.art.src = finalUrl;
       els.artFallback.hidden = true;
     } else {
       els.art.hidden = true;
@@ -608,78 +878,221 @@
     }
   }
 
-  function updateFromPresence(data){
-    if(!data){ showStatusOnly('offline'); return; }
+  function updateSpinToggleUI(item){
+    const on = isSpinning(item);
+    els.spinToggleBtn.classList.toggle('on', on);
+    els.spinToggleBtn.title = on ? 'Spinning — click to stop' : 'Not spinning — click to spin';
+  }
 
-    // 1. Spotify takes priority — it gets the spinning-vinyl treatment
-    if(data.listening_to_spotify && data.spotify){
-      const sp = data.spotify;
-      showCard();
+  function renderItem(item){
+    stopTicking();
+    els.disc.classList.remove('spinning');
+    els.tonearm.classList.remove('down');
+    setCaptionEditable(false);
+    els.counter.classList.remove('indefinite');
+    els.elapsed.textContent = '';
+    els.duration.textContent = '';
+    els.fill.style.width = '0%';
+
+    if(item.kind === 'spotify'){
+      const sp = item.payload;
       setLive('Now Playing');
-      setCaptionEditable(false);
-      els.disc.classList.add('spinning');
-      els.tonearm.classList.add('down');
-      setArt(sp.album_art_url, sp.song);
+      setArt(sp.album_art_url, sp.song, item.key);
       els.track.textContent = sp.song || 'Unknown track';
       els.artist.textContent = Array.isArray(sp.artist) ? sp.artist.join(', ') : (sp.artist || 'Unknown artist');
       els.album.textContent = sp.album || '';
-      els.counter.classList.remove('indefinite');
-
       currentTiming = { start: sp.timestamps.start, end: sp.timestamps.end };
       tickProgress();
-      if(!tickTimer) tickTimer = setInterval(tickProgress, 1000);
-      return;
-    }
-
-    // 2. Any other activity — game, app, or stream (not custom status)
-    const act = pickActivity(data.activities);
-    if(act && act.type !== 4){
-      showCard();
+      tickTimer = setInterval(tickProgress, 1000);
+    } else if(item.kind === 'activity'){
+      const act = item.payload;
       setLive(TYPE_VERB[act.type] || 'Now Active');
-      setCaptionEditable(false);
-      els.disc.classList.remove('spinning');
-      els.tonearm.classList.remove('down');
-      setArt(activityImageUrl(act), act.name);
-
+      setArt(activityImageUrl(act), act.name, item.key, act.name);
       els.track.textContent = act.name || 'Unknown activity';
       els.artist.textContent = act.details || '';
       els.album.textContent = act.state || '';
-
       if(act.timestamps && act.timestamps.start){
         currentTiming = { start: act.timestamps.start, end: act.timestamps.end || null };
         els.counter.classList.toggle('indefinite', !act.timestamps.end);
         tickProgress();
-        if(!tickTimer) tickTimer = setInterval(tickProgress, 1000);
-      } else {
-        stopTicking();
-        els.elapsed.textContent = '';
-        els.duration.textContent = '';
-        els.fill.style.width = '0%';
+        tickTimer = setInterval(tickProgress, 1000);
       }
-      return;
-    }
-
-    if(act && act.type === 4){
-      // Discord custom status is set, but we show YOUR editable caption here instead
-      showCard();
+    } else if(item.kind === 'caption'){
       clearLive();
       els.eyebrowText.textContent = 'Status';
-      els.liveDot.style.background = STATUS_COLOR[data.discord_status] || STATUS_COLOR.offline;
-      els.disc.classList.remove('spinning');
-      els.tonearm.classList.remove('down');
-      setArt(null, '✎');
+      els.liveDot.style.background = STATUS_COLOR[lastKnownDiscordStatus] || STATUS_COLOR.offline;
+      setArt(null, '✎', item.key);
       setCaptionEditable(true);
       els.artist.textContent = '';
       els.album.textContent = '';
-      stopTicking();
-      els.elapsed.textContent = '';
-      els.duration.textContent = '';
-      els.fill.style.width = '0%';
+    }
+
+    if(isSpinning(item)){
+      els.disc.classList.add('spinning');
+      els.tonearm.classList.add('down');
+    }
+    updateSpinToggleUI(item);
+  }
+
+  function tabIconUrl(item){
+    const legacy = item.kind === 'activity' ? item.payload.name : null;
+    const tabSpecific = loadTabIcon(item.key);
+    if(tabSpecific) return tabSpecific;
+
+    const mainCustom = loadMainIcon(item.key, legacy);
+    if(mainCustom) return mainCustom;
+
+    if(item.kind === 'spotify') return item.payload.album_art_url || null;
+    if(item.kind === 'activity') return activityImageUrl(item.payload);
+    return null; // caption tab just shows a pencil glyph unless a custom icon was uploaded
+  }
+
+  let dragFromIndex = null;
+
+  function renderNavTabs(){
+    els.navTabs.innerHTML = '';
+    currentItems.forEach((item, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'nav-tab' + (i === activeIndex ? ' active' : '') + (isSpinning(item) ? ' spinning-mini' : '');
+      const label = item.kind === 'spotify' ? 'Spotify'
+        : item.kind === 'caption' ? 'Status'
+        : (item.payload.name || 'Activity');
+      btn.title = label + ' — right-click to set a custom tab icon';
+      btn.draggable = true;
+
+      const url = tabIconUrl(item);
+      if(url){
+        const img = document.createElement('img');
+        img.src = url;
+        btn.appendChild(img);
+      } else if(item.kind === 'caption'){
+        btn.textContent = '✎';
+      } else {
+        btn.textContent = (item.payload.name || '?').trim().charAt(0).toUpperCase();
+      }
+
+      btn.addEventListener('click', () => {
+        activeIndex = i;
+        selectedKey = item.key;
+        renderItem(item);
+        renderNavTabs();
+      });
+
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openTabContextMenu(item, i, e.clientX, e.clientY);
+      });
+
+      btn.addEventListener('dragstart', () => {
+        dragFromIndex = i;
+        btn.classList.add('dragging');
+      });
+      btn.addEventListener('dragend', () => {
+        btn.classList.remove('dragging');
+        dragFromIndex = null;
+      });
+      btn.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        btn.classList.add('drag-over');
+      });
+      btn.addEventListener('dragleave', () => {
+        btn.classList.remove('drag-over');
+      });
+      btn.addEventListener('drop', (e) => {
+        e.preventDefault();
+        btn.classList.remove('drag-over');
+        if(dragFromIndex === null || dragFromIndex === i) return;
+        const moved = currentItems.splice(dragFromIndex, 1)[0];
+        currentItems.splice(i, 0, moved);
+        saveTabOrder(currentItems.map(it => it.key));
+        activeIndex = currentItems.findIndex(it => it.key === selectedKey);
+        renderNavTabs();
+      });
+
+      els.navTabs.appendChild(btn);
+    });
+  }
+
+  function closeTabContextMenu(){
+    els.tabContextMenu.hidden = true;
+    contextMenuItem = null;
+    contextMenuTabIndex = null;
+  }
+
+  function openTabContextMenu(item, index, x, y){
+    contextMenuItem = item;
+    contextMenuTabIndex = index;
+    els.ctxSpinToggle.textContent = isSpinning(item) ? 'Stop spinning' : 'Start spinning';
+    els.tabContextMenu.hidden = false;
+
+    // Keep the menu on-screen near the cursor
+    const menuWidth = 170, menuHeight = 90;
+    const left = Math.min(x, window.innerWidth - menuWidth - 8);
+    const top = Math.min(y, window.innerHeight - menuHeight - 8);
+    els.tabContextMenu.style.left = left + 'px';
+    els.tabContextMenu.style.top = top + 'px';
+  }
+
+  els.ctxUpload.addEventListener('click', () => {
+    if(!contextMenuItem) return;
+    currentTabUploadKey = contextMenuItem.key;
+    closeTabContextMenu();
+    els.tabIconFileInput.click();
+  });
+
+  els.ctxSpinToggle.addEventListener('click', () => {
+    if(!contextMenuItem) return;
+    const item = contextMenuItem;
+    saveSpinPref(item.key, !isSpinning(item));
+    closeTabContextMenu();
+    if(currentItems[activeIndex] && currentItems[activeIndex].key === item.key){
+      renderItem(item);
+    }
+    renderNavTabs();
+  });
+
+  document.addEventListener('click', (e) => {
+    if(!els.tabContextMenu.hidden && !els.tabContextMenu.contains(e.target)){
+      closeTabContextMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') closeTabContextMenu();
+  });
+
+  function updateNav(){
+    const multi = currentItems.length > 1;
+    els.navRow.hidden = !multi;
+    if(multi) renderNavTabs();
+  }
+
+  function navigate(delta){
+    if(currentItems.length < 2) return;
+    activeIndex = (activeIndex + delta + currentItems.length) % currentItems.length;
+    selectedKey = currentItems[activeIndex].key;
+    renderItem(currentItems[activeIndex]);
+    updateNav();
+  }
+
+  function updateFromPresence(data){
+    if(!data){ showStatusOnly('offline'); return; }
+    lastKnownDiscordStatus = data.discord_status || 'offline';
+
+    const items = buildItems(data);
+    if(items.length === 0){
+      currentItems = [];
+      showStatusOnly(lastKnownDiscordStatus);
       return;
     }
 
-    // 3. Nothing shared at all — fall back to plain online/idle/dnd/offline
-    showStatusOnly(data.discord_status);
+    showCard();
+    currentItems = items;
+    let idx = items.findIndex(it => it.key === selectedKey);
+    if(idx === -1) idx = 0;
+    activeIndex = idx;
+    selectedKey = items[activeIndex].key;
+    renderItem(items[activeIndex]);
+    updateNav();
   }
 
   function showStatusOnly(status){
@@ -807,12 +1220,49 @@
     if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
     stopTicking();
     clearId();
+    currentItems = [];
+    activeIndex = 0;
+    selectedKey = null;
     els.idInput.value = '';
     showSetup('', false);
   }
 
   els.changeUserBtn.addEventListener('click', disconnect);
   els.changeUserBtn2.addEventListener('click', disconnect);
+
+  els.prevBtn.addEventListener('click', () => navigate(-1));
+  els.nextBtn.addEventListener('click', () => navigate(1));
+
+  els.iconUploadBtn.addEventListener('click', () => els.iconFileInput.click());
+
+  els.iconFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file || !currentUploadKey) return;
+    resizeImageToDataUrl(file, 128, (dataUrl) => {
+      saveMainIcon(currentUploadKey, dataUrl);
+      if(currentItems[activeIndex]) renderItem(currentItems[activeIndex]);
+      if(currentItems.length > 1) renderNavTabs();
+    });
+    els.iconFileInput.value = '';
+  });
+
+  els.tabIconFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file || !currentTabUploadKey) return;
+    resizeImageToDataUrl(file, 64, (dataUrl) => {
+      saveTabIcon(currentTabUploadKey, dataUrl);
+      if(currentItems.length > 1) renderNavTabs();
+    });
+    els.tabIconFileInput.value = '';
+  });
+
+  els.spinToggleBtn.addEventListener('click', () => {
+    const item = currentItems[activeIndex];
+    if(!item) return;
+    saveSpinPref(item.key, !isSpinning(item));
+    renderItem(item);
+    if(currentItems.length > 1) renderNavTabs();
+  });
 
   // Auto-connect if we already know this visitor's Discord ID
   const savedId = loadId();
