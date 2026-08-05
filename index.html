@@ -59,7 +59,32 @@
   .widget{
     width: 100%;
     max-width: 420px;
+    position: relative;
+    transform: scale(var(--widget-scale, 1));
+    transform-origin: center center;
   }
+  .resize-handle{
+    position: absolute;
+    bottom: -8px;
+    right: -8px;
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: var(--bg-alt);
+    border: 1px solid var(--ring);
+    color: var(--muted);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 12px;
+    cursor: nwse-resize;
+    z-index: 20;
+    user-select: none;
+    touch-action: none;
+    opacity: .5;
+    transition: opacity .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .resize-handle:hover{ opacity: 1; color: var(--fg); border-color: var(--accent); }
+  .resize-handle.active{ opacity: 1; color: var(--accent); border-color: var(--accent); }
 
   /* ---------- Setup screen ---------- */
   .setup{
@@ -626,6 +651,8 @@
     <button id="menuSwitchView">Switch View</button>
   </div>
 
+  <div class="resize-handle" id="resizeHandle" title="Drag to resize">⋰</div>
+
 </div>
 
 <script>
@@ -665,6 +692,21 @@
     applyView(currentView === 'portrait' ? 'landscape' : 'portrait');
   }
 
+  // ---- Widget scale (drag to resize) ----
+  const SCALE_KEY = 'nowPlayingWidget:scale';
+  const SCALE_MIN = 0.65, SCALE_MAX = 1.6;
+  let widgetScale = 1;
+
+  function applyScale(s){
+    widgetScale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, s));
+    document.documentElement.style.setProperty('--widget-scale', widgetScale);
+    try{ localStorage.setItem(SCALE_KEY, String(widgetScale)); }catch(e){ /* ignore */ }
+  }
+
+  let savedScale = 1;
+  try{ savedScale = parseFloat(localStorage.getItem(SCALE_KEY)) || 1; }catch(e){ /* ignore */ }
+  applyScale(savedScale);
+
   const els = {
     setup: document.getElementById('setup'),
     card: document.getElementById('card'),
@@ -677,6 +719,7 @@
     settingsMenu: document.getElementById('settingsMenu'),
     menuChangeUser: document.getElementById('menuChangeUser'),
     menuSwitchView: document.getElementById('menuSwitchView'),
+    resizeHandle: document.getElementById('resizeHandle'),
     disc: document.getElementById('disc'),
     art: document.getElementById('art'),
     artFallback: document.getElementById('artFallback'),
@@ -1179,6 +1222,34 @@
     closeSettingsMenu();
     toggleView();
   });
+
+  // ---- Drag-to-resize ----
+  let resizing = false, resizeStartX = 0, resizeStartY = 0, resizeStartScale = 1;
+
+  els.resizeHandle.addEventListener('pointerdown', (e) => {
+    resizing = true;
+    resizeStartX = e.clientX;
+    resizeStartY = e.clientY;
+    resizeStartScale = widgetScale;
+    els.resizeHandle.classList.add('active');
+    els.resizeHandle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  els.resizeHandle.addEventListener('pointermove', (e) => {
+    if(!resizing) return;
+    const delta = (e.clientX - resizeStartX) + (e.clientY - resizeStartY);
+    applyScale(resizeStartScale + delta / 300);
+  });
+
+  const stopResizing = () => {
+    resizing = false;
+    els.resizeHandle.classList.remove('active');
+  };
+  els.resizeHandle.addEventListener('pointerup', stopResizing);
+  els.resizeHandle.addEventListener('pointercancel', stopResizing);
+
+  els.resizeHandle.addEventListener('dblclick', () => applyScale(1));
 
   document.addEventListener('click', (e) => {
     if(!els.tabContextMenu.hidden && !els.tabContextMenu.contains(e.target)){
