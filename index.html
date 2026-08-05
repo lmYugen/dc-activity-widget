@@ -44,7 +44,9 @@
     --ring: #21262d;
   }
   *{box-sizing:border-box;}
-  html, body{ background: var(--bg); }
+  html, body{ background: var(--bg); overflow: hidden; }
+  html{ scrollbar-width: none; }
+  html::-webkit-scrollbar{ display: none; }
   body{
     margin:0;
     min-height:100vh;
@@ -60,7 +62,7 @@
     width: 100%;
     max-width: 420px;
     position: relative;
-    transform: scale(var(--widget-scale, 1));
+    transform: scaleX(var(--widget-scale-x, 1)) scaleY(var(--widget-scale-y, 1));
     transform-origin: center center;
   }
   .resize-handle{
@@ -641,18 +643,19 @@
     <button class="change-user" id="settingsBtn2">Settings</button>
   </div>
 
-  <div class="popup-menu" id="tabContextMenu" hidden>
-    <button id="ctxUpload">Upload photo</button>
-    <button id="ctxSpinToggle">Toggle spin</button>
-  </div>
-
-  <div class="popup-menu" id="settingsMenu" hidden>
-    <button id="menuChangeUser">Change User</button>
-    <button id="menuSwitchView">Switch View</button>
-  </div>
-
   <div class="resize-handle" id="resizeHandle" title="Drag to resize">⋰</div>
 
+</div>
+
+<div class="popup-menu" id="tabContextMenu" hidden>
+  <button id="ctxUpload">Upload photo</button>
+  <button id="ctxSpinToggle">Toggle spin</button>
+</div>
+
+<div class="popup-menu" id="settingsMenu" hidden>
+  <button id="menuChangeUser">Change User</button>
+  <button id="menuSwitchView">Switch View</button>
+  <button id="menuResetSize">Reset Size</button>
 </div>
 
 <script>
@@ -692,20 +695,29 @@
     applyView(currentView === 'portrait' ? 'landscape' : 'portrait');
   }
 
-  // ---- Widget scale (drag to resize) ----
-  const SCALE_KEY = 'nowPlayingWidget:scale';
+  // ---- Widget scale (drag to resize, independent width/height) ----
+  const SCALE_X_KEY = 'nowPlayingWidget:scaleX';
+  const SCALE_Y_KEY = 'nowPlayingWidget:scaleY';
   const SCALE_MIN = 0.65, SCALE_MAX = 1.6;
-  let widgetScale = 1;
+  let widgetScaleX = 1, widgetScaleY = 1;
 
-  function applyScale(s){
-    widgetScale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, s));
-    document.documentElement.style.setProperty('--widget-scale', widgetScale);
-    try{ localStorage.setItem(SCALE_KEY, String(widgetScale)); }catch(e){ /* ignore */ }
+  function applyScale(sx, sy){
+    widgetScaleX = Math.min(SCALE_MAX, Math.max(SCALE_MIN, sx));
+    widgetScaleY = Math.min(SCALE_MAX, Math.max(SCALE_MIN, sy));
+    document.documentElement.style.setProperty('--widget-scale-x', widgetScaleX);
+    document.documentElement.style.setProperty('--widget-scale-y', widgetScaleY);
+    try{
+      localStorage.setItem(SCALE_X_KEY, String(widgetScaleX));
+      localStorage.setItem(SCALE_Y_KEY, String(widgetScaleY));
+    }catch(e){ /* ignore */ }
   }
 
-  let savedScale = 1;
-  try{ savedScale = parseFloat(localStorage.getItem(SCALE_KEY)) || 1; }catch(e){ /* ignore */ }
-  applyScale(savedScale);
+  let savedScaleX = 1, savedScaleY = 1;
+  try{
+    savedScaleX = parseFloat(localStorage.getItem(SCALE_X_KEY)) || 1;
+    savedScaleY = parseFloat(localStorage.getItem(SCALE_Y_KEY)) || 1;
+  }catch(e){ /* ignore */ }
+  applyScale(savedScaleX, savedScaleY);
 
   const els = {
     setup: document.getElementById('setup'),
@@ -719,6 +731,7 @@
     settingsMenu: document.getElementById('settingsMenu'),
     menuChangeUser: document.getElementById('menuChangeUser'),
     menuSwitchView: document.getElementById('menuSwitchView'),
+    menuResetSize: document.getElementById('menuResetSize'),
     resizeHandle: document.getElementById('resizeHandle'),
     disc: document.getElementById('disc'),
     art: document.getElementById('art'),
@@ -1223,14 +1236,20 @@
     toggleView();
   });
 
+  els.menuResetSize.addEventListener('click', () => {
+    closeSettingsMenu();
+    applyScale(1, 1);
+  });
+
   // ---- Drag-to-resize ----
-  let resizing = false, resizeStartX = 0, resizeStartY = 0, resizeStartScale = 1;
+  let resizing = false, resizeStartX = 0, resizeStartY = 0, resizeStartScaleX = 1, resizeStartScaleY = 1;
 
   els.resizeHandle.addEventListener('pointerdown', (e) => {
     resizing = true;
     resizeStartX = e.clientX;
     resizeStartY = e.clientY;
-    resizeStartScale = widgetScale;
+    resizeStartScaleX = widgetScaleX;
+    resizeStartScaleY = widgetScaleY;
     els.resizeHandle.classList.add('active');
     els.resizeHandle.setPointerCapture(e.pointerId);
     e.preventDefault();
@@ -1238,8 +1257,9 @@
 
   els.resizeHandle.addEventListener('pointermove', (e) => {
     if(!resizing) return;
-    const delta = (e.clientX - resizeStartX) + (e.clientY - resizeStartY);
-    applyScale(resizeStartScale + delta / 300);
+    const deltaX = e.clientX - resizeStartX;
+    const deltaY = e.clientY - resizeStartY;
+    applyScale(resizeStartScaleX + deltaX / 300, resizeStartScaleY + deltaY / 300);
   });
 
   const stopResizing = () => {
@@ -1249,7 +1269,7 @@
   els.resizeHandle.addEventListener('pointerup', stopResizing);
   els.resizeHandle.addEventListener('pointercancel', stopResizing);
 
-  els.resizeHandle.addEventListener('dblclick', () => applyScale(1));
+  els.resizeHandle.addEventListener('dblclick', () => applyScale(1, 1));
 
   document.addEventListener('click', (e) => {
     if(!els.tabContextMenu.hidden && !els.tabContextMenu.contains(e.target)){
