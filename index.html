@@ -472,7 +472,7 @@
   .theme-select:focus{ outline: none; border-color: var(--accent); }
   .theme-select option{ background: var(--bg-alt); color: var(--fg); }
 
-  .tab-context-menu{
+  .popup-menu{
     position: fixed;
     z-index: 50;
     background: var(--bg-alt);
@@ -484,7 +484,7 @@
     min-width: 150px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }
-  .tab-context-menu button{
+  .popup-menu button{
     background:none;
     border:none;
     color: var(--fg);
@@ -496,7 +496,34 @@
     border-radius: 5px;
     cursor:pointer;
   }
-  .tab-context-menu button:hover{ background: var(--bg); }
+  .popup-menu button:hover{ background: var(--bg); }
+
+  /* ---------- Portrait / vertical view ---------- */
+  body[data-view="portrait"] .widget{
+    max-width: 260px;
+  }
+  body[data-view="portrait"] .top-row{
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  body[data-view="portrait"] .platter-row{
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+  }
+  body[data-view="portrait"] .info{
+    width: 100%;
+  }
+  body[data-view="portrait"] .track,
+  body[data-view="portrait"] .artist,
+  body[data-view="portrait"] .album{
+    white-space: normal;
+    text-align: center;
+  }
+  body[data-view="portrait"] .counter{
+    justify-content: center;
+  }
 
   [hidden]{ display:none !important; }
 </style>
@@ -540,7 +567,7 @@
       <div class="eyebrow"><span class="dot" id="liveDot"></span><span id="eyebrowText">Idle</span></div>
       <div class="top-controls">
         <span id="cardSelectSlot"></span>
-        <button class="change-user" id="changeUserBtn">change user</button>
+        <button class="change-user" id="settingsBtn">Settings</button>
       </div>
     </div>
     <div class="platter-row">
@@ -586,12 +613,17 @@
       <span id="emptySelectSlot"></span>
     </div>
     <p id="emptyText">Not doing anything right now.</p>
-    <button class="change-user" id="changeUserBtn2">change user</button>
+    <button class="change-user" id="settingsBtn2">Settings</button>
   </div>
 
-  <div class="tab-context-menu" id="tabContextMenu" hidden>
+  <div class="popup-menu" id="tabContextMenu" hidden>
     <button id="ctxUpload">Upload photo</button>
     <button id="ctxSpinToggle">Toggle spin</button>
+  </div>
+
+  <div class="popup-menu" id="settingsMenu" hidden>
+    <button id="menuChangeUser">Change User</button>
+    <button id="menuSwitchView">Switch View</button>
   </div>
 
 </div>
@@ -615,6 +647,24 @@
   themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
   document.getElementById('setupSelectSlot').appendChild(themeSelect);
 
+  // ---- View mode (landscape / portrait) ----
+  const VIEW_KEY = 'nowPlayingWidget:view';
+  let currentView = 'landscape';
+
+  function applyView(view){
+    currentView = view;
+    document.body.dataset.view = view;
+    try{ localStorage.setItem(VIEW_KEY, view); }catch(e){ /* ignore */ }
+  }
+
+  let savedView = 'landscape';
+  try{ savedView = localStorage.getItem(VIEW_KEY) || 'landscape'; }catch(e){ /* ignore */ }
+  applyView(savedView);
+
+  function toggleView(){
+    applyView(currentView === 'portrait' ? 'landscape' : 'portrait');
+  }
+
   const els = {
     setup: document.getElementById('setup'),
     card: document.getElementById('card'),
@@ -622,8 +672,11 @@
     idInput: document.getElementById('idInput'),
     connectBtn: document.getElementById('connectBtn'),
     statusLine: document.getElementById('statusLine'),
-    changeUserBtn: document.getElementById('changeUserBtn'),
-    changeUserBtn2: document.getElementById('changeUserBtn2'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    settingsBtn2: document.getElementById('settingsBtn2'),
+    settingsMenu: document.getElementById('settingsMenu'),
+    menuChangeUser: document.getElementById('menuChangeUser'),
+    menuSwitchView: document.getElementById('menuSwitchView'),
     disc: document.getElementById('disc'),
     art: document.getElementById('art'),
     artFallback: document.getElementById('artFallback'),
@@ -715,13 +768,13 @@
     reader.readAsDataURL(file);
   }
 
-  function spinPrefKey(key){ return 'nowPlayingWidget:spin:' + key; }
-  function saveSpinPref(key, on){
-    try{ localStorage.setItem(spinPrefKey(key), on ? '1' : '0'); }catch(e){ /* ignore */ }
+  function spinPrefKey(scope, key){ return 'nowPlayingWidget:spin:' + scope + ':' + key; }
+  function saveSpinPref(scope, key, on){
+    try{ localStorage.setItem(spinPrefKey(scope, key), on ? '1' : '0'); }catch(e){ /* ignore */ }
   }
-  function loadSpinPref(key){
+  function loadSpinPref(scope, key){
     try{
-      const v = localStorage.getItem(spinPrefKey(key));
+      const v = localStorage.getItem(spinPrefKey(scope, key));
       return v === null ? null : v === '1';
     }catch(e){ return null; }
   }
@@ -730,8 +783,12 @@
     if(item.kind === 'activity') return item.payload.type === 0 || item.payload.type === 2;
     return false;
   }
-  function isSpinning(item){
-    const pref = loadSpinPref(item.key);
+  function isMainSpinning(item){
+    const pref = loadSpinPref('main', item.key);
+    return pref === null ? defaultSpin(item) : pref;
+  }
+  function isTabSpinning(item){
+    const pref = loadSpinPref('tab', item.key);
     return pref === null ? defaultSpin(item) : pref;
   }
 
@@ -879,15 +936,13 @@
   }
 
   function updateSpinToggleUI(item){
-    const on = isSpinning(item);
+    const on = isMainSpinning(item);
     els.spinToggleBtn.classList.toggle('on', on);
     els.spinToggleBtn.title = on ? 'Spinning — click to stop' : 'Not spinning — click to spin';
   }
 
   function renderItem(item){
     stopTicking();
-    els.disc.classList.remove('spinning');
-    els.tonearm.classList.remove('down');
     setCaptionEditable(false);
     els.counter.classList.remove('indefinite');
     els.elapsed.textContent = '';
@@ -927,10 +982,9 @@
       els.album.textContent = '';
     }
 
-    if(isSpinning(item)){
-      els.disc.classList.add('spinning');
-      els.tonearm.classList.add('down');
-    }
+    const wantSpin = isMainSpinning(item);
+    els.disc.classList.toggle('spinning', wantSpin);
+    els.tonearm.classList.toggle('down', wantSpin);
     updateSpinToggleUI(item);
   }
 
@@ -948,68 +1002,117 @@
   }
 
   let dragFromIndex = null;
+  const tabElements = new Map(); // item.key -> persistent <button> element, reused across renders
+
+  function updateTabButtonContent(btn, item){
+    const url = tabIconUrl(item);
+    const desiredSrc = url || '';
+    if(url){
+      let img = btn.querySelector('img');
+      if(!img){
+        btn.textContent = '';
+        img = document.createElement('img');
+        btn.appendChild(img);
+      }
+      if(img.dataset.srcKey !== desiredSrc){
+        img.src = desiredSrc;
+        img.dataset.srcKey = desiredSrc;
+      }
+    } else {
+      const glyph = item.kind === 'caption' ? '✎' : (item.payload.name || '?').trim().charAt(0).toUpperCase();
+      if(btn.textContent !== glyph){
+        btn.innerHTML = '';
+        btn.textContent = glyph;
+      }
+    }
+  }
+
+  function createTabButton(){
+    const btn = document.createElement('button');
+    btn.className = 'nav-tab';
+    btn.draggable = true;
+
+    btn.addEventListener('click', () => {
+      activeIndex = btn._index;
+      selectedKey = btn._item.key;
+      renderItem(btn._item);
+      renderNavTabs();
+    });
+
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openTabContextMenu(btn._item, btn._index, e.clientX, e.clientY);
+    });
+
+    btn.addEventListener('dragstart', () => {
+      dragFromIndex = btn._index;
+      btn.classList.add('dragging');
+    });
+    btn.addEventListener('dragend', () => {
+      btn.classList.remove('dragging');
+      dragFromIndex = null;
+    });
+    btn.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      btn.classList.add('drag-over');
+    });
+    btn.addEventListener('dragleave', () => {
+      btn.classList.remove('drag-over');
+    });
+    btn.addEventListener('drop', (e) => {
+      e.preventDefault();
+      btn.classList.remove('drag-over');
+      const toIndex = btn._index;
+      if(dragFromIndex === null || dragFromIndex === toIndex) return;
+      const moved = currentItems.splice(dragFromIndex, 1)[0];
+      currentItems.splice(toIndex, 0, moved);
+      saveTabOrder(currentItems.map(it => it.key));
+      activeIndex = currentItems.findIndex(it => it.key === selectedKey);
+      renderNavTabs();
+    });
+
+    return btn;
+  }
 
   function renderNavTabs(){
-    els.navTabs.innerHTML = '';
+    const liveKeys = new Set(currentItems.map(it => it.key));
+
+    // Drop elements for items that no longer exist
+    tabElements.forEach((btn, key) => {
+      if(!liveKeys.has(key)){
+        btn.remove();
+        tabElements.delete(key);
+      }
+    });
+
     currentItems.forEach((item, i) => {
-      const btn = document.createElement('button');
-      btn.className = 'nav-tab' + (i === activeIndex ? ' active' : '') + (isSpinning(item) ? ' spinning-mini' : '');
+      let btn = tabElements.get(item.key);
+      if(!btn){
+        btn = createTabButton();
+        tabElements.set(item.key, btn);
+      }
+
+      // Keep these live so event handlers always act on current data, even for reused elements
+      btn._item = item;
+      btn._index = i;
+
+      btn.classList.toggle('active', i === activeIndex);
+      btn.classList.toggle('spinning-mini', isTabSpinning(item));
+
       const label = item.kind === 'spotify' ? 'Spotify'
         : item.kind === 'caption' ? 'Status'
         : (item.payload.name || 'Activity');
-      btn.title = label + ' — right-click to set a custom tab icon';
-      btn.draggable = true;
+      const desiredTitle = label + ' — right-click to set a custom tab icon';
+      if(btn.title !== desiredTitle) btn.title = desiredTitle;
 
-      const url = tabIconUrl(item);
-      if(url){
-        const img = document.createElement('img');
-        img.src = url;
-        btn.appendChild(img);
-      } else if(item.kind === 'caption'){
-        btn.textContent = '✎';
-      } else {
-        btn.textContent = (item.payload.name || '?').trim().charAt(0).toUpperCase();
+      updateTabButtonContent(btn, item);
+
+      // Only reposition if this tab isn't already sitting in the right slot —
+      // an unnecessary appendChild/move is exactly the kind of DOM churn that
+      // can interrupt a running CSS animation, so we skip it whenever possible.
+      if(els.navTabs.children[i] !== btn){
+        els.navTabs.insertBefore(btn, els.navTabs.children[i] || null);
       }
-
-      btn.addEventListener('click', () => {
-        activeIndex = i;
-        selectedKey = item.key;
-        renderItem(item);
-        renderNavTabs();
-      });
-
-      btn.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        openTabContextMenu(item, i, e.clientX, e.clientY);
-      });
-
-      btn.addEventListener('dragstart', () => {
-        dragFromIndex = i;
-        btn.classList.add('dragging');
-      });
-      btn.addEventListener('dragend', () => {
-        btn.classList.remove('dragging');
-        dragFromIndex = null;
-      });
-      btn.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        btn.classList.add('drag-over');
-      });
-      btn.addEventListener('dragleave', () => {
-        btn.classList.remove('drag-over');
-      });
-      btn.addEventListener('drop', (e) => {
-        e.preventDefault();
-        btn.classList.remove('drag-over');
-        if(dragFromIndex === null || dragFromIndex === i) return;
-        const moved = currentItems.splice(dragFromIndex, 1)[0];
-        currentItems.splice(i, 0, moved);
-        saveTabOrder(currentItems.map(it => it.key));
-        activeIndex = currentItems.findIndex(it => it.key === selectedKey);
-        renderNavTabs();
-      });
-
-      els.navTabs.appendChild(btn);
     });
   }
 
@@ -1022,7 +1125,7 @@
   function openTabContextMenu(item, index, x, y){
     contextMenuItem = item;
     contextMenuTabIndex = index;
-    els.ctxSpinToggle.textContent = isSpinning(item) ? 'Stop spinning' : 'Start spinning';
+    els.ctxSpinToggle.textContent = isTabSpinning(item) ? 'Stop spinning' : 'Start spinning';
     els.tabContextMenu.hidden = false;
 
     // Keep the menu on-screen near the cursor
@@ -1043,21 +1146,51 @@
   els.ctxSpinToggle.addEventListener('click', () => {
     if(!contextMenuItem) return;
     const item = contextMenuItem;
-    saveSpinPref(item.key, !isSpinning(item));
+    saveSpinPref('tab', item.key, !isTabSpinning(item));
     closeTabContextMenu();
-    if(currentItems[activeIndex] && currentItems[activeIndex].key === item.key){
-      renderItem(item);
-    }
     renderNavTabs();
+  });
+
+  function closeSettingsMenu(){
+    els.settingsMenu.hidden = true;
+  }
+
+  function openSettingsMenu(triggerBtn){
+    els.menuSwitchView.textContent = currentView === 'portrait' ? 'Switch to Landscape' : 'Switch to Portrait';
+    els.settingsMenu.hidden = false;
+
+    const rect = triggerBtn.getBoundingClientRect();
+    const menuWidth = 170, menuHeight = 80;
+    const left = Math.min(rect.left, window.innerWidth - menuWidth - 8);
+    const top = Math.min(rect.bottom + 6, window.innerHeight - menuHeight - 8);
+    els.settingsMenu.style.left = left + 'px';
+    els.settingsMenu.style.top = top + 'px';
+  }
+
+  els.settingsBtn.addEventListener('click', (e) => openSettingsMenu(e.currentTarget));
+  els.settingsBtn2.addEventListener('click', (e) => openSettingsMenu(e.currentTarget));
+
+  els.menuChangeUser.addEventListener('click', () => {
+    closeSettingsMenu();
+    disconnect();
+  });
+
+  els.menuSwitchView.addEventListener('click', () => {
+    closeSettingsMenu();
+    toggleView();
   });
 
   document.addEventListener('click', (e) => {
     if(!els.tabContextMenu.hidden && !els.tabContextMenu.contains(e.target)){
       closeTabContextMenu();
     }
+    if(!els.settingsMenu.hidden && !els.settingsMenu.contains(e.target)
+       && e.target !== els.settingsBtn && e.target !== els.settingsBtn2){
+      closeSettingsMenu();
+    }
   });
   document.addEventListener('keydown', (e) => {
-    if(e.key === 'Escape') closeTabContextMenu();
+    if(e.key === 'Escape'){ closeTabContextMenu(); closeSettingsMenu(); }
   });
 
   function updateNav(){
@@ -1227,8 +1360,6 @@
     showSetup('', false);
   }
 
-  els.changeUserBtn.addEventListener('click', disconnect);
-  els.changeUserBtn2.addEventListener('click', disconnect);
 
   els.prevBtn.addEventListener('click', () => navigate(-1));
   els.nextBtn.addEventListener('click', () => navigate(1));
@@ -1259,9 +1390,8 @@
   els.spinToggleBtn.addEventListener('click', () => {
     const item = currentItems[activeIndex];
     if(!item) return;
-    saveSpinPref(item.key, !isSpinning(item));
+    saveSpinPref('main', item.key, !isMainSpinning(item));
     renderItem(item);
-    if(currentItems.length > 1) renderNavTabs();
   });
 
   // Auto-connect if we already know this visitor's Discord ID
